@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -10,6 +11,7 @@ import { getSiteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const siteUrl = getSiteUrl();
+const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID?.trim();
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -145,6 +147,13 @@ export default function RootLayout({
             </PwaProvider>
           </ThemeProvider>
         </NuqsAdapter>
+        {process.env.NODE_ENV === "production" && umamiWebsiteId ? (
+          <Script
+            src="https://cloud.umami.is/script.js"
+            data-website-id={umamiWebsiteId}
+            strategy="afterInteractive"
+          />
+        ) : null}
       </body>
     </html>
   );

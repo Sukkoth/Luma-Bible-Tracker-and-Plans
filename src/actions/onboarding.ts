@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { readingTrackers, userSettings } from "@/db/schema";
 import { OnboardingTrackerSchema } from "@/lib/schemas/onboarding";
 import { evaluateAndUnlockAchievementsAction } from "@/actions/achievements";
+import { trackUmamiEvent } from "@/lib/umami";
 
 export type CompleteOnboardingResult =
   { success: true; trackerId: string } | { success: false; error: string };
@@ -80,6 +81,13 @@ export async function completeOnboardingAction({
 
     await evaluateAndUnlockAchievementsAction({
       userId: session.user.id,
+    });
+
+    trackUmamiEvent({
+      name: "onboarding_completed",
+      url: "/onboarding",
+      username: session.user.name || "Reader",
+      data: { canon: parsed.output.canon },
     });
 
     return { success: true, trackerId };
