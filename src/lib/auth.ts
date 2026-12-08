@@ -1,9 +1,11 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendPasswordResetEmail } from "@/lib/email";
+import { trackUmamiEvent } from "@/lib/umami";
 
 const trustedOrigins = [
   "http://localhost:3000",
@@ -81,6 +83,29 @@ export const auth = betterAuth({
       clientSecret:
         process.env.GITHUB_CLIENT_SECRET ||
         "mock-github-client-secret-for-tests",
+    },
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        after: async (sessionRecord) => {
+          try {
+            after(async () => {
+              const foundUser = await db.query.user.findFirst({
+                where: eq(schema.user.id, sessionRecord.userId),
+                columns: { name: true },
+              });
+              trackUmamiEvent({
+                name: "user_logged_in",
+                url: "/login",
+                username: foundUser?.name || "Reader",
+              });
+            });
+          } catch {
+            // Outside request lifecycle
+          }
+        },
+      },
     },
   },
 });

@@ -30,6 +30,7 @@ import {
 } from "@/db/schema";
 import { getUserGroups, searchPublicGroups } from "@/lib/groups/queries";
 import { createNotificationAction } from "@/actions/notifications";
+import { trackUmamiEvent } from "@/lib/umami";
 import { evaluateAndUnlockAchievementsAction } from "@/actions/achievements";
 import {
   CreateGroupSchema,
@@ -219,6 +220,16 @@ export async function createGroupAction({
     });
 
     await evaluateAndUnlockAchievementsAction({ userId: session.user.id });
+
+    trackUmamiEvent({
+      name: "group_created",
+      url: "/groups",
+      username: session.user.name || "Reader",
+      data: {
+        groupName: newGroup.name,
+        isPrivate: newGroup.isPrivate,
+      },
+    });
 
     revalidatePath("/groups");
     return { success: true, groupId: newGroup.id };

@@ -47,6 +47,7 @@ import {
   getUserCustomPlanSummaries,
 } from "@/lib/plans/queries";
 import { createNotificationAction } from "@/actions/notifications";
+import { trackUmamiEvent } from "@/lib/umami";
 import type { SerializableAchievement } from "@/data/achievements";
 
 export type StartPlanResult =
@@ -621,6 +622,16 @@ export async function startPlanAction({
         title: `Plan Started: ${blueprint.title}`,
         body: `Your reading plan "${blueprint.title}" is active. Daily reading target: ${input.dailyTarget} chapters.`,
         actionUrl: `/plans/${instanceId}`,
+      },
+    });
+
+    trackUmamiEvent({
+      name: "plan_created",
+      url: "/plans",
+      username: session.user.name || "Reader",
+      data: {
+        planTitle: blueprint.title,
+        mode: input.mode,
       },
     });
 
@@ -1374,6 +1385,15 @@ export async function togglePlanReadingItemAction({
         actionUrl: `/plans/${instance.id}`,
       },
     });
+
+    trackUmamiEvent({
+      name: "plan_completed",
+      url: `/plans/${instance.id}`,
+      username: session.user.name || "Reader",
+      data: {
+        planTitle: instance.title || "Reading Plan",
+      },
+    });
   }
 
   await syncUserStreak({ userId: session.user.id });
@@ -2044,6 +2064,16 @@ export async function createCustomPlanTemplateAction({
         dayNumber: r.dayNumber,
       })),
     };
+
+    trackUmamiEvent({
+      name: "custom_plan_created",
+      url: "/plans",
+      username: session.user.name || "Reader",
+      data: {
+        planTitle: input.title,
+        totalChapters: input.totalChapters,
+      },
+    });
 
     return { success: true, templateId, template: fullTemplate };
   } catch (error: unknown) {
